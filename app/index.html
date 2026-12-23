@@ -16,13 +16,14 @@
 <body>
 <div id="harita"></div>
 <header>
-  <div><h1>Yuvacık</h1><p id="hava">Hava yükleniyor…</p></div>
+  <div><div class="baslik"><h1>Yuvacık</h1><select id="hedef" aria-label="Hedef balık"></select></div><p id="hava">Hava yükleniyor…</p></div>
   <button id="doluluk" aria-label="Su seviyesi">Su …</button>
   <div class="puan" id="gpuan" title="Av puanı">–</div>
 </header>
 <div class="dugmeler">
   <button id="konum" aria-label="Konumumu göster">◎</button>
   <button id="ekle" aria-label="Kendi noktamı ekle">＋</button>
+  <button id="defterAc" aria-label="Av defteri"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 4h13v16H5zM9 4v16M12 9h3M12 13h3"/></svg></button>
 </div>
 <div id="ipucu" hidden>Eklemek istediğin yere haritada dokun</div>
 <section id="panel">
@@ -30,10 +31,13 @@
   <div id="saatler" role="group" aria-label="Saat seç"></div>
   <div id="detay"></div>
 </section>
+<dialog id="defter" aria-label="Av defteri"></dialog>
 <script src="lib/leaflet.js"></script>
 <script src="lib/suncalc.js"></script>
 <script src="data.js"></script>
+<script src="turler.js"></script>
 <script src="puan.js"></script>
 <script src="app.js"></script>
+<script src="defter.js"></script>
 </body>
 </html>

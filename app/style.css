@@ -8,12 +8,12 @@ header { position: fixed; z-index: 1000; top: calc(8px + env(safe-area-inset-top
 header p, .not { color: var(--soluk); font-size: 13px; }
 .puan { min-width: 44px; text-align: center; font-weight: 700; font-size: 20px; border-radius: 10px; padding: 5px 8px; color: #10231f; background: var(--soluk); }
 .iyi { background: var(--iyi) !important; } .orta { background: var(--orta) !important; } .zayif { background: var(--zayif) !important; }
-.dugmeler { position: fixed; z-index: 1000; right: 8px; top: calc(84px + env(safe-area-inset-top)); display: grid; gap: 8px; }
+.dugmeler { position: fixed; z-index: 1000; right: 8px; top: calc(98px + env(safe-area-inset-top)); display: grid; gap: 8px; }
 button, .ana { font: inherit; color: var(--yazi); background: var(--yuzey); border: 0; border-radius: 10px; min-height: 44px; padding: 8px 12px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 button:focus-visible, a:focus-visible { outline: 3px solid #fff; }
 [aria-pressed="true"] { background: var(--yazi); color: var(--zemin); }
 .dugmeler button { width: 44px; justify-content: center; font-size: 22px; padding: 0; }
-#ipucu { position: fixed; z-index: 1000; left: 8px; right: 60px; top: calc(84px + env(safe-area-inset-top)); background: var(--yazi); color: var(--zemin); border-radius: 10px; padding: 10px 12px; }
+#ipucu { position: fixed; z-index: 1000; left: 8px; right: 60px; top: calc(98px + env(safe-area-inset-top)); background: var(--yazi); color: var(--zemin); border-radius: 10px; padding: 10px 12px; }
 #panel { position: fixed; z-index: 1000; bottom: 0; left: 0; right: 0; max-width: 560px; margin: auto; background: var(--zemin); border-radius: 16px 16px 0 0; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); }
 #gunler, #saatler { display: flex; overflow-x: auto; scrollbar-width: none; }
 #gunler, .liste { gap: 6px; }
@@ -29,10 +29,27 @@ button:focus-visible, a:focus-visible { outline: 3px solid #fff; }
 .isaret.benim { border-radius: 8px; border-color: #fff; }
 .isaret.secili { outline: 4px solid #fff; }
 .leaflet-control-attribution { font-size: 9px; }
-.leaflet-bottom { bottom: auto; top: calc(68px + env(safe-area-inset-top)); }
+.leaflet-bottom { bottom: auto; top: calc(78px + env(safe-area-inset-top)); }
 header > div:first-child { flex: 1; min-width: 0; }
 #doluluk { padding: 6px 10px; font-weight: 600; }
 #detay svg { width: 100%; height: 60px; display: block; }
 #kaydir { width: 100%; height: 32px; margin: 0; accent-color: var(--iyi); }
 [hidden] { display: none !important; }
 #doluluk { min-width: 82px; justify-content: center; }
+.baslik { display: flex; align-items: center; gap: 8px; }
+select, input, textarea { font: inherit; font-size: 16px; color: var(--yazi); background: var(--yuzey); border: 1px solid #3b6367; border-radius: 8px; padding: 8px; min-height: 44px; width: 100%; min-width: 0; }
+#hedef { width: auto; min-height: 34px; padding: 3px 6px; font-size: 15px; }
+#kaydir { padding: 0; border: 0; background: none; min-height: 32px; }
+.uyari { background: var(--zayif); color: #10231f; border-radius: 8px; padding: 6px 10px; font-weight: 600; }
+dialog { border: 0; padding: 0; margin: 0 auto; width: 100%; max-width: 560px; height: 100%; max-height: none; background: var(--zemin); color: var(--yazi); }
+dialog::backdrop { background: #000a; }
+.sayfa { display: grid; gap: 12px; padding: calc(12px + env(safe-area-inset-top)) 12px calc(20px + env(safe-area-inset-bottom)); align-content: start; }
+.kayit { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; text-align: left; white-space: normal; width: 100%; }
+.kayit img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; grid-row: 1 / 4; grid-column: 2; }
+.kayit > * { grid-column: 1; }
+.alanlar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.alanlar label, .tam { display: grid; gap: 4px; min-width: 0; }
+.tam { grid-column: 1 / -1; }
+.onizle { max-width: 100%; max-height: 240px; border-radius: 8px; }
+button.ana { justify-content: center; }
+#panel { max-height: 62vh; overflow-y: auto; }

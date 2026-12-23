@@ -28,6 +28,7 @@ function saatPuani(s, enlem, boylam) {
   const ay = sinirla((tepe ? 0.7 : ufuk ? 0.5 : 0.2) + 0.3 * evreGucu);
 
   const gok = s.yagis > 2 ? 0.2 : s.yagis > 0 ? 0.8 : gece ? 0.5 : 0.4 + 0.6 * (s.bulut / 100);
+  s.vakit = { uzak, gece };
   return { isik, basinc, ruzgar, ay, gok };
 }
 
@@ -37,8 +38,17 @@ function kiyiPuani(s, yon) {
   return sinirla(1 - aciFarki(s.yon, yon) / 180);
 }
 
-function toplam(p, kiyi = 0.5) {
+// m: mera (yoksa golun geneli), tur: TURLER anahtari (yoksa genel puan)
+function toplam(s, m = null, tur = null) {
+  const p = { ...s.p }, T = TURLER[tur];
+  let kiyi = kiyiPuani(s, m?.yon);
+  if (T) {
+    const { uzak, gece } = s.vakit, taban = gece ? T.isik.gece : T.isik.gunduz;
+    p.isik = uzak <= 1 ? T.isik.alaca : uzak <= 2 ? (T.isik.alaca + taban) / 2 : taban;
+    if (m) kiyi = (kiyi + (T.mera[m.tip] ?? 0.5)) / 2;
+  }
   let t = AGIRLIK.kiyi * kiyi;
   for (const k in p) t += AGIRLIK[k] * p[k];
+  if (T) t *= 0.7 + 0.3 * T.mevsim[Math.floor(ayGun(s.t) / 100) - 1];
   return Math.round(t);
 }
