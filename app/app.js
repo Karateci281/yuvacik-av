@@ -23,12 +23,14 @@ L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/
   { maxZoom: 19, maxNativeZoom: 18, attribution: "Uydu: Esri, Maxar · Kıyı: Copernicus, © OpenStreetMap · Hava: Open-Meteo" }).addTo(harita);
 const dipKatman = L.layerGroup().addTo(harita);
 const kiyi = L.polygon([], { color: "#7fe3d4", weight: 2, fillColor: "#1d5f78", fillOpacity: 0.3, interactive: false }).addTo(harita);
+const atisKatman = L.layerGroup().addTo(harita);
 const katman = L.layerGroup().addTo(harita);
 const sigdir = () => harita.fitBounds(L.polygon(GOL.seviyeler[100].kiyi).getBounds(), { paddingTopLeft: [10, 80], paddingBottomRight: [60, $("panel").offsetHeight + 20], animate: false });
 // Noktayi, panelin ustunde kalan gorunur alanin ortasina getir
-const ortala = (k) => { const z = Math.max(harita.getZoom(), 15);
+const ortala = (k) => { const z = Math.max(harita.getZoom(), 17);
   harita.setView(harita.unproject(harita.project(k, z).add([0, ($("panel").offsetHeight - 80) / 2]), z), z, { animate: false }); };
 
+const suYuzde = () => denenen ?? doluluk.at(-1)?.yuzde ?? seviye;
 const meralar = () => [...GOL.seviyeler[seviye].meralar, ...benim];
 
 // --- Su seviyesi: doluluga en yakin 5'lik basamagin kiyisi ve meralari ---
@@ -88,7 +90,7 @@ function haritaCiz() {
     const icon = L.divIcon({ className: "", iconSize: [34, 34],
       html: `<div class="isaret ${p == null ? "" : renk(p)} ${m.tip} ${m === secMera ? "secili" : ""}">${p ?? "•"}</div>` });
     L.marker(m.konum, { icon, title: m.ad, alt: m.ad, zIndexOffset: m === secMera ? 1000 : 0 })
-      .on("click", () => { secMera = m; seviyeAcik = false; ciz(); }).addTo(katman);
+      .on("click", () => { secMera = m; seviyeAcik = false; ciz(); ortala(m.konum); }).addTo(katman);
   }
 }
 
@@ -154,12 +156,6 @@ function neden(s, m) {
 }
 
 const tarihYaz = (g) => bicim({ day: "numeric", month: "short" }).format(new Date(g + "T12:00:00+03:00"));
-function derinYaz(d) {
-  if (!d) return "";
-  const m = Math.round(d[1]);
-  return ` Kıyıdan ${d[0]} m açıkta derinlik ${m < 1 ? "1 metreden az" : `${d[2] ? "en az" : "yaklaşık"} ${m} m`}.`;
-}
-
 function ciz() {
   haritaCiz(); dolulukCiz();
   const s = saatler[secSaat];
@@ -182,20 +178,30 @@ function ciz() {
   detayCiz(s);
 }
 
+function yasakYaz(t) {
+  const T = TURLER[hedef]; if (!T || !yasakMi(hedef, t)) return "";
+  const [, [a, g]] = T.yasak, ay = bicim({ month: "long" }).format(new Date(Date.UTC(2026, a - 1, 15)));
+  return `<p class="uyari">${T.ad} av yasağı ${g} ${ay} gününe kadar sürüyor.</p>`;
+}
 function hedefYaz(t) {
   const T = TURLER[hedef]; if (!T) return "";
-  const [, [a, g]] = T.yasak, ay = bicim({ month: "long" }).format(new Date(Date.UTC(2026, a - 1, 15)));
-  return `${yasakMi(hedef, t) ? `<p class="uyari">${T.ad} av yasağı ${g} ${ay} gününe kadar sürüyor.</p>` : ""}
-    <p>${T.yem} <span class="not">En az ${T.boy} cm, en fazla ${T.miktar}.</span></p>`;
+  return `${yasakYaz(t)}<p>${T.yem} <span class="not">En az ${T.boy} cm, en fazla ${T.miktar}.</span></p>`;
 }
 
 function detayCiz(s) {
+  atisKatman.clearLayers();
   $("gunler").hidden = $("saatler").hidden = seviyeAcik; // harita gorunsun
   if (seviyeAcik) $("detay").innerHTML = seviyeDetay();
   else if (secMera) {
     const m = secMera, p = meraPuani(m), [a, b] = m.konum;
+    const at = atisBul(m, suYuzde(), hedef, s?.t ?? Date.now());
+    if (at) {
+      L.polyline([m.konum, at.nokta], { color: "#fff", weight: 3, interactive: false }).addTo(atisKatman);
+      L.circleMarker(at.nokta, { radius: 7, color: "#fff", weight: 3, fillColor: "#e58f76", fillOpacity: 1, interactive: false }).addTo(atisKatman);
+    }
     $("detay").innerHTML = `<div class="satir"><h2>${kac(m.ad)}</h2>${p == null ? "" : `<span class="puan ${renk(p)}">${p}</span>`}</div>
-      <p>${TIP[m.tip]}${derinYaz(m.derin)}${m.yol != null ? ` En yakın yol veya patika kuş uçuşu ${m.yol} m.` : ""}</p>${s ? `<p>${neden(s, m)}</p>` : ""}
+      ${yasakYaz(s?.t ?? Date.now())}${atisYaz(at)}
+      <p>${TIP[m.tip]}${m.yol != null ? ` En yakın yol veya patika kuş uçuşu ${m.yol} m.` : ""}</p>${s ? `<p>${neden(s, m)}</p>` : ""}
       <div class="satir"><a class="ana" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${a},${b}">Yol tarifi</a>
       ${m.tip === "benim" ? '<button data-is="sil">Sil</button>' : ""}<button data-is="yaz">Av yaz</button><button data-is="kapat">Listeye dön</button></div>`;
   } else {

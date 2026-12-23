@@ -53,3 +53,5 @@ dialog::backdrop { background: #000a; }
 .onizle { max-width: 100%; max-height: 240px; border-radius: 8px; }
 button.ana { justify-content: center; }
 #panel { max-height: 62vh; overflow-y: auto; }
+.atis { background: var(--yuzey); border-radius: 10px; padding: 8px 12px; }
+.atis b { display: block; font-size: 17px; }

@@ -1,7 +1,7 @@
 """Her su seviyesi (%5..%100) icin kiyiyi, meralari ve yaklasik derinligi hesaplar -> app/data.js
 Girdi: tools/seviye.npz (uydu_isle.py uretir), tools/yuvacik-osm.json (yollar, dereler, baraj govdesi)
 Gereken paketler: numpy scipy scikit-image shapely pyproj"""
-import json, math
+import base64, json, math
 from pathlib import Path
 import numpy as np
 from pyproj import Transformer
@@ -73,12 +73,6 @@ def adaylar(parcalar):
         sec.append((tip, a))
     return sorted(sec, key=lambda t: -t[1]["p"].y)
 
-def derinlik(p, yon, f):
-    for m in (30, 20, 10):
-        s = ornek(p.x + m * math.sin(math.radians(yon)), p.y + m * math.cos(math.radians(yon)))
-        if s < f: return [m, round(h(f) - h(s), 1), s <= 3.5]
-    return None
-
 ad = {"dere": "Dere ağzı", "burun": "Burun", "koy": "Koy"}
 say, bilinen, seviyeler = {}, [], {}
 def isle(f):
@@ -92,14 +86,32 @@ def isle(f):
             b = dict(id=f"{tip}{say[tip]}", ad=f"{ad[tip]} {say[tip]}", tip=tip, p=a["p"]); bilinen.append(b)
         kullanilan.add(b["id"])
         liste.append(dict(id=b["id"], ad=b["ad"], tip=tip, konum=ll(a["p"].x, a["p"].y), yon=round(a["yon"]),
-                          yol=int(round(a["p"].distance(yollar), -1)), derin=derinlik(a["p"], a["yon"], f)))
+                          yol=int(round(a["p"].distance(yollar), -1))))
     seviyeler[f] = dict(kiyi=[[ll(*c) for c in p.simplify(1.5).exterior.coords] for p in sekil], meralar=liste)
     print(f"%{f}: alan {sum(p.area for p in sekil)/1e6:.2f} km2, {len(sekil)} parca, {len(liste)} nokta, tam doluya gore {h(100)-h(f):.1f} m asagida")
 
 for f in range(85, 101, 5): isle(f)
 son = {b["id"]: b["p"] for b in bilinen}
 for f in range(80, 0, -5): isle(f)
-veri = dict(merkez=[40.6565, 29.9625], seviyeler=dict(sorted(seviyeler.items())))
+# Dip izgarasi (5 m): her hucre, su altina girdigi doluluk x2. Yalnizca gol icindeki dolu araliklar yazilir.
+H = 5
+en, boy = int((B[2] - B[0]) // H), int((B[3] - B[1]) // H)
+yy, xx = np.mgrid[0:boy, 0:en]
+g = nd.map_coordinates(S, [(yy + .5) * H / PX - .5, (xx + .5) * H / PX - .5], order=1, mode="nearest")
+aralik, bayt = [], bytearray()
+for i in range(boy):
+    dolu = np.where(g[i] < 100.5)[0]
+    for r in np.split(dolu, np.where(np.diff(dolu) > 1)[0] + 1) if len(dolu) else []:
+        aralik.append([i, int(r[0]), len(r)]); bayt += bytes(np.clip(np.round(g[i, r] * 2), 0, 201).astype("u1"))
+# Enlem/boylam -> izgara (kucuk alanda dogrusal donusum yeterli)
+no = [(la, lo) for la in np.linspace(40.637, 40.677, 6) for lo in np.linspace(29.942, 29.984, 6)]
+A = np.array([[la - 40.6565, lo - 29.9625, 1] for la, lo in no]); U = np.array([ileri.transform(lo, la) for la, lo in no])
+hedef = np.c_[(U[:, 0] - B[0]) / H, (B[3] - U[:, 1]) / H]
+kat, *_ = np.linalg.lstsq(A, hedef, rcond=None)
+print("izgara", len(bayt), "hucre, donusum hatasi en cok", round(float(abs(A @ kat - hedef).max() * H), 2), "m")
+dip = dict(en=en, boy=boy, kat=[[float(f"{v:.8g}") for v in s] for s in kat.T], aralik=aralik,
+           veri=base64.b64encode(bytes(bayt)).decode(), yuk=[round(h(f), 2) for f in range(0, 101)])
+veri = dict(dip=dip, merkez=[40.6565, 29.9625], seviyeler=dict(sorted(seviyeler.items())))
 (KOK / "app/data.js").write_text("// tools/mera_hesapla.py uretir. Veri: Copernicus Sentinel-2, ISU, (c) OpenStreetMap katkicilari (ODbL)\nconst GOL = "
     + json.dumps(veri, ensure_ascii=False, separators=(",", ":")) + ";\n", encoding="utf-8")
 for m in seviyeler[85]["meralar"]: print(m)
