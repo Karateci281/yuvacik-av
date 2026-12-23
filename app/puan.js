@@ -35,7 +35,8 @@ function saatPuani(s, enlem, boylam) {
 // Ruzgarin dalga vurdugu kiyi yem toplar. yon: kiyidan suya bakis yonu; ruzgar yonu: estigi yer
 function kiyiPuani(s, yon) {
   if (yon == null || s.ruzgar < 4) return 0.5;
-  return sinirla(1 - aciFarki(s.yon, yon) / 180);
+  // Hafif ruzgarda etki az, 15 km/s ve ustunde tam
+  return 0.5 + (0.5 - aciFarki(s.yon, yon) / 180) * Math.min(1, s.ruzgar / 15);
 }
 
 // m: mera (yoksa golun geneli), tur: TURLER anahtari (yoksa genel puan)

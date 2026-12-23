@@ -25,14 +25,25 @@ function suYonu(k, su) {
   return n ? ((Math.atan2(x, y) * 180) / Math.PI + 360) % 360 : null;
 }
 
-function atisBul(m, su, tur, t) {
+// Atis yonune gore ruzgar (km/s). karsi: + yuzune, - arkandan; yan: + sagdan, - soldan eser
+function ruzgarBol(s, yon) {
+  if (!s || s.ruzgar < 4) return { karsi: 0, yan: 0 };
+  const a = ((s.yon - yon) * Math.PI) / 180;
+  return { karsi: s.ruzgar * Math.cos(a), yan: s.ruzgar * Math.sin(a) };
+}
+
+function atisBul(m, su, tur, t, s = null) {
   const T = TURLER[tur], ay = Math.floor(ayGun(t) / 100) - 1;
-  const [az, cok] = T?.derin[ay] ?? [3, 7], menzil = T?.menzil ?? 35, dipte = !!T?.dipte;
+  const [az, cok] = T?.derin[ay] ?? [3, 7], tamMenzil = T?.menzil ?? 35, dipte = !!T?.dipte;
   const yon = m.yon ?? suYonu(m.konum, su);
   if (yon == null) return null;
   let en = null;
   for (let a = -75; a <= 75; a += 15) {
     // Isin boyunca derinlikler; suya girdikten sonra karaya carpinca dur
+    const rz = ruzgarBol(s, yon + a);
+    // Kaba tahmin: karsidan ruzgar atisi kisaltir (agir dip takiminda yarisi kadar), arkadan biraz uzatir
+    const oran = rz.karsi > 0 ? 1 - Math.min(0.5, rz.karsi * (dipte ? 0.007 : 0.014)) : 1 + Math.min(0.15, -rz.karsi * 0.006);
+    const menzil = Math.max(10, Math.round((tamMenzil * oran) / 5) * 5);
     const d = []; let suda = false;
     for (let r = 5; r <= menzil; r += 5) {
       const x = derinlikAl(otele(m.konum, r, yon + a), su);
@@ -44,11 +55,12 @@ function atisBul(m, su, tur, t) {
     const ic = su_.filter(([, x]) => x >= az && x <= cok);
     // Aranan derinlikte gecen metre ne kadar uzunsa o kadar iyi; esitse duz atis
     const uzak = Math.min(...su_.map(([, x]) => (x < az ? az - x : x > cok ? x - cok : 0)));
-    const puan = ic.length ? ic.length * 10 - Math.abs(a) / 15 : -uzak * 10 - Math.abs(a) / 15;
+    const zor = Math.abs(a) / 15 + Math.max(0, rz.karsi) * 0.3 + Math.abs(rz.yan) * 0.3;
+    const puan = ic.length ? ic.length * 10 - zor : -uzak * 10 - zor;
     if (en && puan <= en.puan) continue;
     const sec = ic.length ? ic : su_.filter(([, x]) => (x < az ? az - x : x > cok ? x - cok : 0) === uzak);
     const h = dipte ? sec[Math.floor(sec.length / 2)] : sec.at(-1);
-    en = { puan, a, tam: !!ic.length, dipte, yon: (yon + a + 360) % 360, mesafe: h[0], derin: h[1], yakin: sec[0][0], d1: Math.min(...sec.map((x) => x[1])), d2: Math.max(...sec.map((x) => x[1])), az, cok };
+    en = { puan, a, rz, tam: !!ic.length, dipte, yon: (yon + a + 360) % 360, mesafe: h[0], derin: h[1], yakin: sec[0][0], d1: Math.min(...sec.map((x) => x[1])), d2: Math.max(...sec.map((x) => x[1])), az, cok };
   }
   if (en) en.nokta = otele(m.konum, en.mesafe, en.yon);
   return en;
@@ -62,6 +74,10 @@ function atisYaz(at) {
   const aralik = Math.round(at.d1) === Math.round(at.d2) ? m(at.d2) : `${m(at.d1)} – ${m(at.d2)}`;
   const is = at.dipte ? `Yemi dibe bırak, orada derinlik yaklaşık ${m(at.derin)}.`
     : at.yakin < at.mesafe ? `Geri sararken ${at.mesafe} m ile ${at.yakin} m arasını tara, derinlik yaklaşık ${aralik}.` : `Orada derinlik yaklaşık ${m(at.derin)}.`;
+  const { karsi, yan } = at.rz, r = [];
+  if (karsi >= 10) r.push("Rüzgâr yüzüne esiyor, mesafeyi kısalttım.");
+  else if (karsi <= -10) r.push("Rüzgâr arkandan, atış kolay.");
+  if (Math.abs(yan) >= 12) r.push(`Rüzgâr ${yan > 0 ? "sağdan" : "soldan"} esiyor, misina ${yan > 0 ? "sola" : "sağa"} sürüklenir; biraz ${yan > 0 ? "sağa" : "sola"} nişan al.`);
   return `<div class="atis"><b>${nasil}, ${at.mesafe} m (${yonYaz(at.yon)})</b>${is}${at.tam ? "" : ` Aranan ${at.az}–${at.cok} m derinlik atış mesafende yok, en yakını bu.`}
-    <span class="not">Yüzün suya dönükken. Dip hesabı birkaç metre şaşabilir.</span></div>`;
+    ${r.join(" ")} <span class="not">Yüzün suya dönükken. Dip hesabı birkaç metre şaşabilir.</span></div>`;
 }

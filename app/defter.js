@@ -24,7 +24,7 @@ function kosullar(t, mera, tur) {
     s.p ??= saatPuani(s, ENLEM, BOYLAM);
     const { isi, basinc, egilim, ruzgar, yon, bulut, yagis } = s;
     o.hava = { isi, basinc, egilim: +egilim.toFixed(1), ruzgar, yon, bulut, yagis };
-    o.puan = toplam(s, mera, tur);
+    o.puan = toplam(s, yonlu(mera), tur);
   }
   const g = new Intl.DateTimeFormat("en-CA", { timeZone: TR }).format(t);
   const su = doluluk.filter((x) => x.t <= g).at(-1);

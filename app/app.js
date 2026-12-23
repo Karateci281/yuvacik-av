@@ -81,7 +81,20 @@ function seviyeDetay() {
     <div class="satir"><button data-is="dip" aria-pressed="${dip}">Dip çizgileri</button>${denenen != null && son ? '<button data-is="bugun">Bugüne dön</button>' : ""}<button data-is="seviyeKapat">Kapat</button></div>
     ${dip ? '<p class="not">Kesik çizgiler, su %75, 60, 45, 30 ve 15 iken kıyının olduğu yer. Çizgiler sıklaştıkça dip dikleşir.</p>' : ""}`;
 }
-const meraPuani = (m) => { const s = saatler[secSaat]; return s ? toplam(s, m, hedef) : null; };
+// Kendi noktalarinda suya bakis yonu dip izgarasindan bulunur
+const yonBellek = new Map();
+function yonlu(m) {
+  if (!m || m.yon != null) return m;
+  const su = Math.round(suYuzde()), k = `${m.konum}|${su}`;
+  if (!yonBellek.has(k)) yonBellek.set(k, suYonu(m.konum, su) ?? undefined);
+  return { ...m, yon: yonBellek.get(k) };
+}
+const meraPuani = (m) => { const s = saatler[secSaat]; return s ? toplam(s, yonlu(m), hedef) : null; };
+function ruzgarCiz(s) {
+  const e = $("ruzgar"); e.hidden = !s; if (!s) return;
+  e.setAttribute("aria-label", `Rüzgâr ${yonYaz(s.yon)} yönünden, saatte ${Math.round(s.ruzgar)} km`);
+  e.innerHTML = `<svg viewBox="0 0 24 24" width="24" height="24" style="transform:rotate(${s.yon + 180}deg)"><path d="M12 2l6 9h-4v11h-4V11H6z" fill="currentColor"/></svg><span>${Math.round(s.ruzgar)} km/s</span>`;
+}
 
 function haritaCiz() {
   katman.clearLayers();
@@ -159,6 +172,7 @@ const tarihYaz = (g) => bicim({ day: "numeric", month: "short" }).format(new Dat
 function ciz() {
   haritaCiz(); dolulukCiz();
   const s = saatler[secSaat];
+  ruzgarCiz(s);
   if (!s) { $("hava").textContent = "Hava bilgisi yok"; $("saatler").innerHTML = $("gunler").innerHTML = ""; }
   else {
     const gp = toplam(s, null, hedef);
@@ -194,14 +208,14 @@ function detayCiz(s) {
   if (seviyeAcik) $("detay").innerHTML = seviyeDetay();
   else if (secMera) {
     const m = secMera, p = meraPuani(m), [a, b] = m.konum;
-    const at = atisBul(m, suYuzde(), hedef, s?.t ?? Date.now());
+    const at = atisBul(m, suYuzde(), hedef, s?.t ?? Date.now(), s);
     if (at) {
       L.polyline([m.konum, at.nokta], { color: "#fff", weight: 3, interactive: false }).addTo(atisKatman);
       L.circleMarker(at.nokta, { radius: 7, color: "#fff", weight: 3, fillColor: "#e58f76", fillOpacity: 1, interactive: false }).addTo(atisKatman);
     }
     $("detay").innerHTML = `<div class="satir"><h2>${kac(m.ad)}</h2>${p == null ? "" : `<span class="puan ${renk(p)}">${p}</span>`}</div>
       ${yasakYaz(s?.t ?? Date.now())}${atisYaz(at)}
-      <p>${TIP[m.tip]}${m.yol != null ? ` En yakın yol veya patika kuş uçuşu ${m.yol} m.` : ""}</p>${s ? `<p>${neden(s, m)}</p>` : ""}
+      <p>${TIP[m.tip]}${m.yol != null ? ` En yakın yol veya patika kuş uçuşu ${m.yol} m.` : ""}</p>${s ? `<p>${neden(s, yonlu(m))}</p>` : ""}
       <div class="satir"><a class="ana" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${a},${b}">Yol tarifi</a>
       ${m.tip === "benim" ? '<button data-is="sil">Sil</button>' : ""}<button data-is="yaz">Av yaz</button><button data-is="kapat">Listeye dön</button></div>`;
   } else {
